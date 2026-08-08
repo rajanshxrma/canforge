@@ -303,8 +303,8 @@ class SafetyMonitor:
     # --- run loop -------------------------------------------------------
     async def run(self, duration_s: float, stop_event: asyncio.Event | None = None) -> None:
         loop = asyncio.get_event_loop()
-        start = loop.time()
-        self.set_sim_start(start)
+        if self._sim_start is None:
+            self.set_sim_start(loop.time())
 
         buses: dict[str, can.BusABC] = {ch: get_bus(ch, self.backend) for ch in self.channels}
         try:

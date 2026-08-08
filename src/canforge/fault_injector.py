@@ -148,14 +148,14 @@ class FaultInjector:
         if not self._spoof_events:
             return
         loop = asyncio.get_event_loop()
-        start = loop.time()
-        self.set_sim_start(start)
+        if self._sim_start is None:
+            self.set_sim_start(loop.time())
 
         buses: dict[str, can.BusABC] = {}
         try:
             for event in sorted(self._spoof_events, key=lambda e: e.start_s):
                 target_time = event.start_s
-                now = loop.time() - start
+                now = loop.time() - self._sim_start
                 delay = target_time - now
                 if delay > 0:
                     await asyncio.sleep(delay)
@@ -187,7 +187,7 @@ class FaultInjector:
                     dlc=len(payload),
                 )
                 bus.send(msg)
-                sim_now = loop.time() - start
+                sim_now = loop.time() - self._sim_start
                 self._log(
                     {
                         "ts": sim_now,
