@@ -1,0 +1,11 @@
+services:
+  canforge:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    # NET_ADMIN + NET_RAW are the specific capabilities `ip link add ...
+    # type vcan` / `ip link set up` need -- not full --privileged, which
+    # would grant this container far more than that operation requires.
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW

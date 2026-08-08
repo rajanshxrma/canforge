@@ -25,6 +25,7 @@ from canforge.fault_injector import FaultEvent, FaultInjector
 from canforge.heartbeat import HeartbeatSender
 from canforge.monitor import SafetyMonitor
 from canforge.topology import HEARTBEAT_IDS, HEARTBEAT_PERIOD_S, ZONE_CHANNELS, Zone
+from tests.fixtures import TEST_BACKEND
 
 # SafetyMonitor keys every signal (heartbeat included) by the fixed
 # ZONE_CHANNELS mapping, not by whatever channel string its constructor is
@@ -53,14 +54,14 @@ async def test_injected_and_detected_timestamps_share_one_clock_origin(tmp_path)
             drop_fraction=1.0,
         )
     ]
-    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=1, backend="virtual")
+    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=1, backend=TEST_BACKEND)
     monitor = SafetyMonitor(
         channels=[channel],
         id_profiles={},
         heartbeat_ids={Zone.POWERTRAIN: hb_id},
         heartbeat_period_s=HEARTBEAT_PERIOD_S,
         relay_rules=[],
-        backend="virtual",
+        backend=TEST_BACKEND,
         log_path=tmp_path / "detected.jsonl",
         tick_s=0.01,
     )
@@ -74,7 +75,7 @@ async def test_injected_and_detected_timestamps_share_one_clock_origin(tmp_path)
     monitor.set_sim_start(sim_start)
 
     sender = HeartbeatSender(
-        channel, hb_id, HEARTBEAT_PERIOD_S, backend="virtual", fault_injector=injector
+        channel, hb_id, HEARTBEAT_PERIOD_S, backend=TEST_BACKEND, fault_injector=injector
     )
 
     # monitor listed first: asyncio.gather() schedules tasks in argument
@@ -123,14 +124,14 @@ async def test_unshared_clocks_would_have_produced_a_spurious_offset(tmp_path):
             drop_fraction=1.0,
         )
     ]
-    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=1, backend="virtual")
+    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=1, backend=TEST_BACKEND)
     monitor = SafetyMonitor(
         channels=[channel],
         id_profiles={},
         heartbeat_ids={Zone.POWERTRAIN: hb_id},
         heartbeat_period_s=HEARTBEAT_PERIOD_S,
         relay_rules=[],
-        backend="virtual",
+        backend=TEST_BACKEND,
         log_path=tmp_path / "detected.jsonl",
         tick_s=0.01,
     )
@@ -146,7 +147,7 @@ async def test_unshared_clocks_would_have_produced_a_spurious_offset(tmp_path):
     monitor.set_sim_start(loop.time() + 1.0)
 
     sender = HeartbeatSender(
-        channel, hb_id, HEARTBEAT_PERIOD_S, backend="virtual", fault_injector=injector
+        channel, hb_id, HEARTBEAT_PERIOD_S, backend=TEST_BACKEND, fault_injector=injector
     )
     # monitor listed first: asyncio.gather() schedules tasks in argument
     # order, and each of these opens its bus as the first line of run()

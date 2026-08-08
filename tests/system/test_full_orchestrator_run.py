@@ -1,11 +1,12 @@
 """System-level coverage: a full `Orchestrator.run()` end to end -- every
 component (3 drive-cycle replayers, 3 heartbeats, the gateway, the fault
 injector's interceptor + active-transmitter paths, the safety monitor) run
-concurrently against synthetic fixture data on `--backend virtual`, then
-`canforge.report` scores the resulting logs. Asserts the report's shape and
-that real detections happened -- not exact numbers, which depend on
-real-time asyncio scheduling jitter (see report.py / README) and would make
-this test flaky by construction.
+concurrently against synthetic fixture data, then `canforge.report` scores
+the resulting logs. Backend defaults to `virtual` but honors
+`CANFORGE_TEST_BACKEND=socketcan` -- see tests/fixtures/__init__.py. Asserts
+the report's shape and that real detections happened -- not exact numbers,
+which depend on real-time asyncio scheduling jitter (see report.py / README)
+and would make this test flaky by construction.
 
 Kept short (a handful of sim-seconds) so it's fast in CI; the actual
 --seed 42 measurement run behind the committed results/report.json uses
@@ -18,6 +19,7 @@ import pytest
 
 from canforge.orchestrator import Orchestrator
 from canforge.report import generate_report
+from tests.fixtures import TEST_BACKEND
 from tests.fixtures.synthetic_frames import write_synthetic_drive_cycles
 
 
@@ -28,7 +30,7 @@ async def test_full_run_produces_a_well_shaped_report_with_real_detections(tmp_p
     write_synthetic_drive_cycles(data_dir, duration_s=15.0)
 
     orchestrator = Orchestrator(
-        backend="virtual",
+        backend=TEST_BACKEND,
         seed=42,
         duration_s=9.0,  # > warmup(5) + cooldown(2) + 1, kept small for CI speed
         speed=1.0,
@@ -47,7 +49,7 @@ async def test_full_run_produces_a_well_shaped_report_with_real_detections(tmp_p
         schedule_path=result.schedule_path,
         detected_path=result.detected_log_path,
         injected_path=result.injected_log_path,
-        meta={"seed": 42, "duration_s": 9.0, "backend": "virtual"},
+        meta={"seed": 42, "duration_s": 9.0, "backend": TEST_BACKEND},
     )
 
     assert report["totals"]["scheduled_events"] > 0

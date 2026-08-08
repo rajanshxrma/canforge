@@ -1,10 +1,10 @@
 """Integration coverage for the real/replayed-ID path: drive-cycle replay,
 the fault injector's interceptor AND active-transmitter roles, and the
 safety monitor, wired together the way `orchestrator.py` wires them (minus
-the gateway and heartbeats, to keep this focused). Runs entirely on
-`--backend virtual`, which is what makes this an integration test that
-still runs on this project's macOS dev machine and on every CI runner,
-real vcan or not -- see README Development section.
+the gateway and heartbeats, to keep this focused). Backend defaults to
+`virtual` (works on this project's macOS dev machine and every CI runner,
+real vcan or not) but honors `CANFORGE_TEST_BACKEND=socketcan` -- see
+tests/fixtures/__init__.py and README Development section.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from canforge.fault_injector import FaultEvent, FaultInjector
 from canforge.monitor import SafetyMonitor
 from canforge.replay import DriveCycleReplayer
 from canforge.topology import HEARTBEAT_IDS, HEARTBEAT_PERIOD_S, ZONE_CHANNELS, Zone
+from tests.fixtures import TEST_BACKEND
 from tests.fixtures.synthetic_frames import (
     build_synthetic_id_profiles,
     write_synthetic_drive_cycles,
@@ -52,14 +53,14 @@ async def test_replayed_id_deadline_miss_is_detected_end_to_end(tmp_path):
             drop_fraction=1.0,
         )
     ]
-    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=3, backend="virtual")
+    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=3, backend=TEST_BACKEND)
     monitor = SafetyMonitor(
         channels=[channel],
         id_profiles=profiles,
         heartbeat_ids=HEARTBEAT_IDS,
         heartbeat_period_s=HEARTBEAT_PERIOD_S,
         relay_rules=[],
-        backend="virtual",
+        backend=TEST_BACKEND,
         log_path=tmp_path / "detected.jsonl",
         tick_s=0.005,
     )
@@ -71,7 +72,7 @@ async def test_replayed_id_deadline_miss_is_detected_end_to_end(tmp_path):
     replayer = DriveCycleReplayer(
         channel,
         tmp_path / "data" / "drive_cycle_powertrain.jsonl",
-        backend="virtual",
+        backend=TEST_BACKEND,
         speed=1.0,
         fault_injector=injector,
     )
@@ -110,14 +111,14 @@ async def test_replay_variant_spoof_uses_passively_observed_real_payload(tmp_pat
             end_s=1.0,
         )
     ]
-    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=3, backend="virtual")
+    injector = FaultInjector(schedule, tmp_path / "injected.jsonl", seed=3, backend=TEST_BACKEND)
     monitor = SafetyMonitor(
         channels=[channel],
         id_profiles=profiles,
         heartbeat_ids=HEARTBEAT_IDS,
         heartbeat_period_s=HEARTBEAT_PERIOD_S,
         relay_rules=[],
-        backend="virtual",
+        backend=TEST_BACKEND,
         log_path=tmp_path / "detected.jsonl",
         tick_s=0.005,
     )
@@ -129,7 +130,7 @@ async def test_replay_variant_spoof_uses_passively_observed_real_payload(tmp_pat
     replayer = DriveCycleReplayer(
         channel,
         tmp_path / "data" / "drive_cycle_powertrain.jsonl",
-        backend="virtual",
+        backend=TEST_BACKEND,
         speed=1.0,
         fault_injector=injector,
     )

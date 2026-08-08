@@ -1,0 +1,91 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync
+      - run: uv run ruff check src/ tests/ scripts/
+      - run: uv run black --check src/ tests/ scripts/
+
+  unit-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync
+      # pure logic, no vcan, ever -- see tests/unit/ and README Development.
+      - run: uv run pytest tests/unit -q
+
+  virtual-backend:
+    # Proves --backend virtual works end to end via the real CLI, on a real
+    # Linux host that COULD do real vcan -- this is the deterministic
+    # equivalent of what this project's macOS dev machine is forced to do
+    # for every run, since Docker Desktop's LinuxKit VM has no CAN kernel
+    # support at all. Also runs integration/system tests without setting
+    # CANFORGE_TEST_BACKEND, which defaults them to "virtual" too.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync
+      - run: uv run pytest tests/integration tests/system -q
+      - name: run the real CLI with --backend virtual forced
+        run: |
+          uv run python -c "
+          from pathlib import Path
+          from tests.fixtures.synthetic_frames import write_synthetic_drive_cycles
+          write_synthetic_drive_cycles(Path('/tmp/canforge_ci_data'), duration_s=20.0)
+          "
+          uv run canforge run --backend virtual --seed 1 --duration 9 --events-per-cell 2 \
+            --data-dir /tmp/canforge_ci_data --logs-dir /tmp/canforge_ci_logs \
+            --report-out /tmp/canforge_ci_report.json
+          uv run python -c "
+          import json
+          report = json.load(open('/tmp/canforge_ci_report.json'))
+          assert report['totals']['scheduled_events'] > 0
+          assert report['totals']['detections_logged'] > 0
+          print('virtual-backend CLI report totals:', report['totals'])
+          "
+
+  test-vcan:
+    # ubuntu-latest runners are real Linux hosts with the vcan kernel module
+    # available -- unlike this project's macOS dev machine, no Docker or
+    # LinuxKit involved, real SocketCAN the whole way down.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync
+      - name: bring up real vcan0/vcan1/vcan2
+        run: |
+          sudo modprobe vcan
+          sudo ip link add vcan0 type vcan
+          sudo ip link add vcan1 type vcan
+          sudo ip link add vcan2 type vcan
+          sudo ip link set up vcan0
+          sudo ip link set up vcan1
+          sudo ip link set up vcan2
+          ip link show type vcan
+      - name: integration + system tests against real kernel SocketCAN
+        env:
+          CANFORGE_TEST_BACKEND: socketcan
+        run: uv run pytest tests/integration tests/system -q
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f docker/docker-compose.yml up --build --abort-on-container-exit --exit-code-from canforge

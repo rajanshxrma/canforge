@@ -8,5 +8,6 @@ build/
 dist/
 .DS_Store
 logs/*.jsonl
+logs/*.json
 data/raw/
 data/processed/
