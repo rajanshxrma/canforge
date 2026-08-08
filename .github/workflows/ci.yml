@@ -60,15 +60,24 @@ jobs:
           "
 
   test-vcan:
-    # ubuntu-latest runners are real Linux hosts with the vcan kernel module
-    # available -- unlike this project's macOS dev machine, no Docker or
-    # LinuxKit involved, real SocketCAN the whole way down.
+    # ubuntu-latest runners are real Linux hosts with vcan available -- but
+    # not loaded by default: Azure-kernel Ubuntu images split many kernel
+    # modules (vcan included) out of the base image into a separate
+    # linux-modules-extra-<kernel-release> package, so `modprobe vcan` alone
+    # 404s with "Module vcan not found" until that package is installed.
+    # Unlike this project's macOS dev machine, no Docker or LinuxKit is
+    # involved here -- real SocketCAN the whole way down, once the module
+    # is actually present to load.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.12
       - run: uv sync
+      - name: install the vcan kernel module
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y "linux-modules-extra-$(uname -r)"
       - name: bring up real vcan0/vcan1/vcan2
         run: |
           sudo modprobe vcan
