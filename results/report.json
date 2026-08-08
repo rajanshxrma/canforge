@@ -1,0 +1,103 @@
+{
+  "by_fault_class": {
+    "bus_off": {
+      "combined": {
+        "detection_rate": 1.0,
+        "false_negative": 0,
+        "injected": 24,
+        "latency_ms": {
+          "mean_ms": 60.723,
+          "n": 24,
+          "p95_ms": 84.925
+        },
+        "true_positive": 24
+      }
+    },
+    "dropped_frame": {
+      "heartbeat": {
+        "detection_rate": 1.0,
+        "false_negative": 0,
+        "injected": 24,
+        "latency_ms": {
+          "mean_ms": 76.485,
+          "n": 24,
+          "p95_ms": 79.11
+        },
+        "true_positive": 24
+      },
+      "real": {
+        "detection_rate": 1.0,
+        "false_negative": 0,
+        "injected": 48,
+        "latency_ms": {
+          "mean_ms": 72.232,
+          "n": 48,
+          "p95_ms": 580.367
+        },
+        "true_positive": 48
+      }
+    },
+    "spoof_fabricated": {
+      "heartbeat": {
+        "detection_rate": 1.0,
+        "false_negative": 0,
+        "injected": 24,
+        "latency_ms": {
+          "mean_ms": 17.551,
+          "n": 24,
+          "p95_ms": 7.334
+        },
+        "true_positive": 24
+      },
+      "real": {
+        "detection_rate": 1.0,
+        "false_negative": 0,
+        "injected": 24,
+        "latency_ms": {
+          "mean_ms": 56.846,
+          "n": 24,
+          "p95_ms": 199.647
+        },
+        "true_positive": 24
+      }
+    },
+    "spoof_replay": {
+      "heartbeat": {
+        "detection_rate": 0.9583,
+        "false_negative": 1,
+        "injected": 24,
+        "latency_ms": {
+          "mean_ms": 4.922,
+          "n": 23,
+          "p95_ms": 3.891
+        },
+        "true_positive": 23
+      },
+      "real": {
+        "detection_rate": 1.0,
+        "false_negative": 0,
+        "injected": 24,
+        "latency_ms": {
+          "mean_ms": 116.511,
+          "n": 24,
+          "p95_ms": 606.472
+        },
+        "true_positive": 24
+      }
+    }
+  },
+  "meta": {
+    "backend": "virtual",
+    "duration_s": 500.0,
+    "seed": 42,
+    "speed": 1.0
+  },
+  "totals": {
+    "detections_logged": 107487,
+    "detections_matched": 191,
+    "false_positives": 107296,
+    "injected_log_lines": 1153,
+    "match_window_s": 2.0,
+    "scheduled_events": 192
+  }
+}
