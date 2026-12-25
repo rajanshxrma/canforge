@@ -53,4 +53,6 @@ The fixture suite needs no capture download and defaults to an in-process virtua
 docker compose -f docker/docker-compose.yml up --build
 ```
 
+If this was useful to you, a star on the repo helps other people find it.
+
 [MIT license](LICENSE)
